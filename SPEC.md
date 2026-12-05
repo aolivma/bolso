@@ -175,17 +175,17 @@ O aplicativo é **local-first**: nenhum dado sai do computador. Não há conta, 
 ```
 BolsoCore (biblioteca)
 ├── Models          ClipItemSummary, ItemKind, ItemFilter, ClipContent
-├── Storage         SQLiteDatabase, Statement, ClipStore, Schema
+├── Storage         SQLiteDatabase, Statement, ClipStore, SQLQueries
 ├── Services        PasteboardMonitor, ClipboardWriter, ImageProcessor,
 │                   AppSettings, LoginItemManager, SingleInstanceLock
-└── Support         AppPaths, TextNormalizer, DateFormatting
+└── Support         AppPaths, TextNormalizer, DateFormatting, CoreStrings
 
 Bolso (executável)
 ├── main.swift
 ├── AppDelegate
 ├── PopoverController
 └── UI              ClipboardPopoverView, ClipRowView, TagEditorOverlay,
-                    SettingsMenu, EmptyStateView, Theme
+                    EmptyStateView, Theme, UIStrings
 ```
 
 A separação permite testar toda a lógica de armazenamento e captura sem abrir a interface.

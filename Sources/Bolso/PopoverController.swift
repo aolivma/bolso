@@ -16,7 +16,10 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         self.viewModel = ClipboardViewModel(store: store, settings: settings, monitor: monitor)
         super.init()
 
-        popover.contentSize = NSSize(width: 400, height: 600)
+        popover.contentSize = NSSize(
+            width: Theme.Layout.popoverWidth,
+            height: Theme.Layout.popoverHeight
+        )
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
@@ -36,7 +39,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
         // O popover transiente pode fechar no mouseDown do próprio ícone;
         // evita reabrir imediatamente no mouseUp.
-        if let lastCloseDate, Date().timeIntervalSince(lastCloseDate) < 0.2 {
+        if let lastCloseDate, Date().timeIntervalSince(lastCloseDate) < Theme.Timing.popoverReopenGuard {
             return
         }
 

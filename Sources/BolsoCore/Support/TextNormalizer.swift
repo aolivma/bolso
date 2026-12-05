@@ -13,7 +13,7 @@ public enum TextNormalizer {
     public static func preview(_ text: String, maxLength: Int = 300) -> String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count > maxLength else { return trimmed }
-        return String(trimmed.prefix(maxLength)) + "…"
+        return String(trimmed.prefix(maxLength)) + CoreStrings.Clip.previewEllipsis
     }
 
     /// Escapa curingas de LIKE para que a busca seja literal.

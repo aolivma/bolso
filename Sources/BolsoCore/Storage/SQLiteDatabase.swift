@@ -11,10 +11,10 @@ public enum SQLiteError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .open(let message): return "Não foi possível abrir o banco: \(message)"
-        case .prepare(let message): return "Não foi possível preparar a consulta: \(message)"
-        case .step(let message): return "Erro ao executar consulta: \(message)"
-        case .exec(let message): return "Erro no banco: \(message)"
+        case .open(let message): return CoreStrings.Errors.openDatabase(message)
+        case .prepare(let message): return CoreStrings.Errors.prepareQuery(message)
+        case .step(let message): return CoreStrings.Errors.executeQuery(message)
+        case .exec(let message): return CoreStrings.Errors.database(message)
         }
     }
 }
@@ -26,16 +26,16 @@ public final class SQLiteDatabase {
         var database: OpaquePointer?
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
         if sqlite3_open_v2(path, &database, flags, nil) != SQLITE_OK {
-            let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? "erro desconhecido"
+            let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? CoreStrings.Errors.unknown
             sqlite3_close(database)
             throw SQLiteError.open(message)
         }
 
         handle = database
         sqlite3_busy_timeout(database, 5_000)
-        try execute("PRAGMA journal_mode = WAL;")
-        try execute("PRAGMA synchronous = NORMAL;")
-        try execute("PRAGMA foreign_keys = ON;")
+        try execute(SQLQueries.Database.enableWAL)
+        try execute(SQLQueries.Database.synchronousNormal)
+        try execute(SQLQueries.Database.foreignKeysOn)
     }
 
     deinit {
@@ -43,7 +43,7 @@ public final class SQLiteDatabase {
     }
 
     public var lastErrorMessage: String {
-        guard let handle else { return "conexão inválida" }
+        guard let handle else { return CoreStrings.Errors.invalidConnection }
         return String(cString: sqlite3_errmsg(handle))
     }
 
@@ -72,13 +72,13 @@ public final class SQLiteDatabase {
     }
 
     public func transaction<T>(_ body: () throws -> T) throws -> T {
-        try execute("BEGIN IMMEDIATE;")
+        try execute(SQLQueries.Database.beginTransaction)
         do {
             let value = try body()
-            try execute("COMMIT;")
+            try execute(SQLQueries.Database.commit)
             return value
         } catch {
-            try? execute("ROLLBACK;")
+            try? execute(SQLQueries.Database.rollback)
             throw error
         }
     }

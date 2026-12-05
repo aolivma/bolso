@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Hook de desenvolvimento para validar a interface sem clicar na barra.
         if ProcessInfo.processInfo.environment["BOLSO_SHOW_ON_LAUNCH"] == "1" {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Theme.Timing.launchShowDelay) { [weak self] in
                 guard let self else { return }
                 self.popoverController.show(relativeTo: self.statusItem.button)
             }
@@ -55,12 +55,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
 
         let image = NSImage(
-            systemSymbolName: "doc.on.clipboard",
-            accessibilityDescription: "Bolso"
+            systemSymbolName: Theme.Icons.statusBar,
+            accessibilityDescription: UIStrings.App.menuBarAccessibilityDescription
         )
         image?.isTemplate = true
         button.image = image
-        button.toolTip = "Bolso — gerenciador de área de transferência"
+        button.toolTip = UIStrings.App.menuBarTooltip
         button.target = self
         button.action = #selector(statusItemClicked(_:))
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
 
         let openItem = NSMenuItem(
-            title: "Abrir Bolso",
+            title: UIStrings.Menu.open,
             action: #selector(openPopover),
             keyEquivalent: ""
         )
@@ -93,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(openItem)
 
         let pauseItem = NSMenuItem(
-            title: settings.isPaused ? "Retomar captura" : "Pausar captura",
+            title: settings.isPaused ? UIStrings.Menu.resume : UIStrings.Menu.pause,
             action: #selector(togglePause),
             keyEquivalent: ""
         )
@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(pauseItem)
 
         let loginItem = NSMenuItem(
-            title: "Iniciar com o sistema",
+            title: UIStrings.Menu.launchAtLogin,
             action: #selector(toggleLoginItem),
             keyEquivalent: ""
         )
@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "Sair do Bolso",
+            title: UIStrings.Menu.quit,
             action: #selector(quit),
             keyEquivalent: "q"
         )
@@ -158,9 +158,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func presentFatalError(_ error: Error) {
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "Não foi possível iniciar o Bolso"
+        alert.messageText = UIStrings.App.startupFailureTitle
         alert.informativeText = error.localizedDescription
-        alert.addButton(withTitle: "Sair")
+        alert.addButton(withTitle: UIStrings.App.quitButton)
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
         NSApp.terminate(nil)

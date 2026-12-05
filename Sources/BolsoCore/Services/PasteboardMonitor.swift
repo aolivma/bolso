@@ -28,7 +28,7 @@ public final class PasteboardMonitor: NSObject {
 
         activityToken = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiatedAllowingIdleSystemSleep, .suddenTerminationDisabled],
-            reason: "Monitorar a área de transferência"
+            reason: CoreStrings.Pasteboard.monitoringReason
         )
 
         let timer = Timer(

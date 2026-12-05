@@ -93,15 +93,15 @@ O item pode ser ligado/desligado pelo menu de engrenagem ou pelo clique direito 
 Sources/
 ├── BolsoCore/          # biblioteca testável
 │   ├── Models/         # ClipItemSummary, ItemKind, ItemFilter
-│   ├── Storage/        # SQLite e ClipStore
+│   ├── Storage/        # SQLite, SQLQueries e ClipStore
 │   ├── Services/       # captura, imagens, login, instância única
-│   └── Support/        # caminhos, normalização, datas
+│   └── Support/        # caminhos, normalização, datas e CoreStrings
 ├── Bolso/              # app (AppKit + SwiftUI)
 │   ├── BolsoMain.swift
 │   ├── AppDelegate.swift
 │   ├── PopoverController.swift
 │   ├── ClipboardViewModel.swift
-│   └── UI/
+│   └── UI/             # views, Theme e UIStrings
 └── BolsoSelfTest/      # testes executáveis
 ```
 
