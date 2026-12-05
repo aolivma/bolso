@@ -10,7 +10,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private var previousApplication: NSRunningApplication?
     private var lastCloseDate: Date?
 
-    init(store: ClipStore, settings: AppSettings, monitor: PasteboardMonitor) {
+    init(
+        store: ClipStore,
+        settings: AppSettings,
+        monitor: PasteboardMonitor,
+        onShowAbout: @escaping () -> Void
+    ) {
         let popover = NSPopover()
         self.popover = popover
         self.viewModel = ClipboardViewModel(store: store, settings: settings, monitor: monitor)
@@ -26,6 +31,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
         let rootView = ClipboardPopoverView(
             viewModel: viewModel,
+            onShowAbout: onShowAbout,
             onClose: { [weak self] in self?.closeAndRestoreFocus() }
         )
         popover.contentViewController = NSHostingController(rootView: rootView)

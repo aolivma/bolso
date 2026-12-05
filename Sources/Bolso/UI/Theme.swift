@@ -63,6 +63,18 @@ enum Theme {
         static let editorTagCornerRadius: CGFloat = 6
         static let editorShadowRadius: CGFloat = 18
         static let editorShadowY: CGFloat = 6
+
+        static let aboutWindowWidth: CGFloat = 360
+        static let aboutWindowHeight: CGFloat = 480
+        static let aboutIconSize: CGFloat = 88
+        static let aboutTopPadding: CGFloat = 24
+        static let aboutHorizontalPadding: CGFloat = 28
+        static let aboutHeaderSpacing: CGFloat = 6
+        static let aboutDividerPadding: CGFloat = 16
+        static let aboutBodySpacing: CGFloat = 9
+        static let aboutSpacerMinLength: CGFloat = 18
+        static let aboutCloseTopPadding: CGFloat = 18
+        static let aboutBottomPadding: CGFloat = 20
     }
 
     enum Limits {
@@ -73,6 +85,7 @@ enum Theme {
     }
 
     enum Typography {
+        static let headerBrand = Font.system(size: 11, weight: .bold)
         static let headerTitle = Font.system(size: 11, weight: .semibold)
         static let headerIcon = Font.system(size: 13)
         static let searchIcon = Font.system(size: 12)
@@ -90,6 +103,12 @@ enum Theme {
         static let editorTitle = Font.system(size: 13, weight: .semibold)
         static let editorPreview = Font.system(size: 10.5)
         static let editorTag = Font.system(size: 10.5)
+        static let aboutTitle = Font.system(size: 24, weight: .bold)
+        static let aboutVersion = Font.system(size: 11)
+        static let aboutBody = Font.system(size: 12)
+        static let aboutHighlight = Font.system(size: 11.5)
+        static let aboutHighlightIcon = Font.system(size: 11)
+        static let aboutFootnote = Font.system(size: 10)
     }
 
     enum Colors {
@@ -122,6 +141,7 @@ enum Theme {
         static let favoriteOutline = "star"
         static let favoriteFilled = "star.fill"
         static let settings = "gearshape"
+        static let info = "info.circle"
         static let search = "magnifyingglass"
         static let clearSearch = "xmark.circle.fill"
         static let pause = "pause.circle"
@@ -133,6 +153,7 @@ enum Theme {
         static let text = "doc.text"
         static let image = "photo"
         static let emptyDefault = "doc.on.clipboard"
+        static let aboutHighlight = "checkmark.circle.fill"
     }
 
     enum Timing {

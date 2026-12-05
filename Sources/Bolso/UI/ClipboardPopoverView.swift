@@ -3,6 +3,7 @@ import BolsoCore
 
 struct ClipboardPopoverView: View {
     @ObservedObject var viewModel: ClipboardViewModel
+    let onShowAbout: () -> Void
     let onClose: () -> Void
 
     @FocusState private var searchFocused: Bool
@@ -91,10 +92,7 @@ struct ClipboardPopoverView: View {
 
     private var header: some View {
         HStack(spacing: Theme.Layout.headerSpacing) {
-            Text(UIStrings.Header.title)
-                .font(Theme.Typography.headerTitle)
-                .tracking(Theme.Layout.headerTitleTracking)
-                .foregroundStyle(Theme.Colors.secondaryText)
+            title
 
             Spacer()
 
@@ -108,6 +106,8 @@ struct ClipboardPopoverView: View {
             .buttonStyle(.plain)
             .help(UIStrings.Header.favoritesHelp)
 
+            aboutButton
+
             settingsMenu
         }
         .padding(.horizontal, Theme.Layout.contentHorizontalPadding)
@@ -115,8 +115,47 @@ struct ClipboardPopoverView: View {
         .padding(.bottom, Theme.Layout.headerBottomPadding)
     }
 
+    private var title: some View {
+        HStack(spacing: 6) {
+            Text(UIStrings.Header.appName)
+                .font(Theme.Typography.headerBrand)
+                .foregroundStyle(Theme.Colors.primaryText)
+
+            Text(UIStrings.Header.separator)
+                .font(Theme.Typography.headerTitle)
+                .foregroundStyle(Theme.Colors.tertiaryText)
+
+            Text(UIStrings.Header.title)
+                .font(Theme.Typography.headerTitle)
+                .tracking(Theme.Layout.headerTitleTracking)
+                .foregroundStyle(Theme.Colors.secondaryText)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(UIStrings.App.name) — \(UIStrings.Header.title)")
+    }
+
+    private var aboutButton: some View {
+        Button(action: onShowAbout) {
+            Image(systemName: Theme.Icons.info)
+                .font(Theme.Typography.headerIcon)
+                .foregroundStyle(Theme.Colors.secondaryText)
+        }
+        .buttonStyle(.plain)
+        .help(UIStrings.Header.infoHelp)
+        .accessibilityLabel(UIStrings.Header.infoHelp)
+    }
+
     private var settingsMenu: some View {
         Menu {
+            Button {} label: {
+                Text(AppInfo.settingsMenuTitle)
+            }
+            .disabled(true)
+
+            Divider()
+
             Button {
                 viewModel.togglePause()
             } label: {
@@ -156,6 +195,14 @@ struct ClipboardPopoverView: View {
 
             Button(UIStrings.Menu.clearHistory) {
                 viewModel.showClearConfirmation = true
+            }
+
+            Divider()
+
+            Button {
+                onShowAbout()
+            } label: {
+                Label(UIStrings.Menu.about, systemImage: Theme.Icons.info)
             }
 
             Divider()
