@@ -77,7 +77,7 @@ final class ClipboardViewModel: ObservableObject {
             self?.reload()
         }
         reloadWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Theme.Timing.searchDebounce, execute: workItem)
     }
 
     // MARK: - Ações nos itens
@@ -100,7 +100,7 @@ final class ClipboardViewModel: ObservableObject {
             try store.touch(id: item.id)
             return true
         } catch {
-            errorMessage = "Não foi possível copiar o item: \(error.localizedDescription)"
+            errorMessage = UIStrings.Errors.copyFailed(error.localizedDescription)
             return false
         }
     }
@@ -183,7 +183,7 @@ final class ClipboardViewModel: ObservableObject {
             launchAtLogin = settings.launchAtLogin
 
             if shouldEnable && !settings.launchAtLogin {
-                errorMessage = "O macOS pode exigir aprovação em Ajustes do Sistema > Geral > Itens de Login."
+                errorMessage = UIStrings.Errors.loginApproval
             }
         } catch {
             errorMessage = error.localizedDescription

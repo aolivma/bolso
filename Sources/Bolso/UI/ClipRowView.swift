@@ -13,15 +13,15 @@ struct ClipRowView: View {
 
     var body: some View {
         Button(action: onCopy) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: Theme.Layout.rowSpacing) {
                 leadingIcon
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: Theme.Layout.rowContentSpacing) {
                     if item.kind == .text {
-                        Text(item.preview.isEmpty ? "(vazio)" : item.preview)
-                            .font(.system(size: 12.5))
-                            .foregroundStyle(isLink ? Color.accentColor : Color.primary)
-                            .lineLimit(2)
+                        Text(item.preview.isEmpty ? UIStrings.Row.emptyPreview : item.preview)
+                            .font(Theme.Typography.rowPreview)
+                            .foregroundStyle(isLink ? Theme.Colors.accent : Theme.Colors.primaryText)
+                            .lineLimit(Theme.Limits.previewLines)
                             .multilineTextAlignment(.leading)
                     } else {
                         imagePreview
@@ -33,30 +33,30 @@ struct ClipRowView: View {
 
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .padding(.horizontal, Theme.Layout.rowHorizontalPadding)
+            .padding(.vertical, Theme.Layout.rowVerticalPadding)
             .contentShape(Rectangle())
-            .background(hovering ? Color.primary.opacity(0.045) : Color.clear)
+            .background(hovering ? Theme.Colors.rowHoverBackground : Theme.Colors.clear)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .contextMenu {
-            Button("Copiar") { onCopy() }
-            Button(item.isFavorite ? "Remover dos favoritos" : "Favoritar") {
+            Button(UIStrings.Row.copy) { onCopy() }
+            Button(item.isFavorite ? UIStrings.Row.unfavorite : UIStrings.Row.favorite) {
                 onToggleFavorite()
             }
-            Button("Etiquetar…") { onTag() }
+            Button(UIStrings.Row.tag) { onTag() }
             Divider()
-            Button("Excluir", role: .destructive) { onDelete() }
+            Button(UIStrings.Row.delete, role: .destructive) { onDelete() }
         }
         .help(DateFormatting.tooltip(item.updatedAt))
     }
 
     private var leadingIcon: some View {
-        Image(systemName: item.kind == .image ? "photo" : "doc.text")
-            .font(.system(size: 15, weight: .regular))
-            .foregroundStyle(.secondary)
-            .frame(width: 34, height: 34)
+        Image(systemName: item.kind == .image ? Theme.Icons.image : Theme.Icons.text)
+            .font(Theme.Typography.rowLeadingIcon)
+            .foregroundStyle(Theme.Colors.secondaryText)
+            .frame(width: Theme.Layout.rowIconSize, height: Theme.Layout.rowIconSize)
     }
 
     private var imagePreview: some View {
@@ -65,43 +65,47 @@ struct ClipRowView: View {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: 220, maxHeight: 96, alignment: .leading)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .frame(
+                        maxWidth: Theme.Layout.previewMaxWidth,
+                        maxHeight: Theme.Layout.previewMaxHeight,
+                        alignment: .leading
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.previewCornerRadius))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(Color.primary.opacity(0.08))
+                        RoundedRectangle(cornerRadius: Theme.Layout.previewCornerRadius)
+                            .strokeBorder(Theme.Colors.imageBorder)
                     )
             } else {
                 Text(item.preview)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(.secondary)
+                    .font(Theme.Typography.rowPreview)
+                    .foregroundStyle(Theme.Colors.secondaryText)
             }
         }
     }
 
     private var metadata: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.Layout.metadataSpacing) {
             Text(DateFormatting.display(item.updatedAt))
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
+                .font(Theme.Typography.rowMetadata)
+                .foregroundStyle(Theme.Colors.secondaryText)
 
             if item.kind == .image {
-                Text("\(item.imageWidth)×\(item.imageHeight)")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
+                Text(UIStrings.Row.imageDimensions(width: item.imageWidth, height: item.imageHeight))
+                    .font(Theme.Typography.rowMetadata)
+                    .foregroundStyle(Theme.Colors.tertiaryText)
             }
 
             if let sourceApp = item.sourceApp, !sourceApp.isEmpty {
-                Text("· \(sourceApp)")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
+                Text(UIStrings.Row.source(sourceApp))
+                    .font(Theme.Typography.rowMetadata)
+                    .foregroundStyle(Theme.Colors.tertiaryText)
+                    .lineLimit(Theme.Limits.singleLine)
             }
 
             if item.isFavorite {
-                Image(systemName: "star.fill")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.yellow)
+                Image(systemName: Theme.Icons.favoriteFilled)
+                    .font(Theme.Typography.favoriteBadge)
+                    .foregroundStyle(Theme.Colors.favorite)
             }
 
             Spacer(minLength: 0)
@@ -111,20 +115,20 @@ struct ClipRowView: View {
     @ViewBuilder
     private var tags: some View {
         if !item.tags.isEmpty {
-            HStack(spacing: 4) {
-                ForEach(Array(item.tags.prefix(2)), id: \.self) { tag in
+            HStack(spacing: Theme.Layout.tagSpacing) {
+                ForEach(Array(item.tags.prefix(Theme.Limits.visibleTags)), id: \.self) { tag in
                     Text(tag)
-                        .font(.system(size: 9))
-                        .lineLimit(1)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(Capsule().fill(Color.secondary.opacity(0.12)))
+                        .font(Theme.Typography.tag)
+                        .lineLimit(Theme.Limits.singleLine)
+                        .padding(.horizontal, Theme.Layout.tagHorizontalPadding)
+                        .padding(.vertical, Theme.Layout.tagVerticalPadding)
+                        .background(Capsule().fill(Theme.Colors.tagBackground))
                 }
 
-                if item.tags.count > 2 {
-                    Text("+\(item.tags.count - 2)")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.secondary)
+                if item.tags.count > Theme.Limits.visibleTags {
+                    Text(UIStrings.Row.moreTags(item.tags.count - Theme.Limits.visibleTags))
+                        .font(Theme.Typography.tag)
+                        .foregroundStyle(Theme.Colors.secondaryText)
                 }
             }
         }

@@ -12,14 +12,6 @@ public enum ItemFilter: String, CaseIterable, Identifiable, Sendable {
 
     public var id: String { rawValue }
 
-    public var title: String {
-        switch self {
-        case .all: return "Tudo"
-        case .images: return "Imagens"
-        case .texts: return "Textos"
-        }
-    }
-
     public var kind: ItemKind? {
         switch self {
         case .all: return nil

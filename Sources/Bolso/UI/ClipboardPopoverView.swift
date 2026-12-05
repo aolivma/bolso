@@ -28,8 +28,11 @@ struct ClipboardPopoverView: View {
                 Divider()
                 footer
             }
-            .frame(width: 400, height: 600)
-            .background(Color(nsColor: .windowBackgroundColor))
+            .frame(
+                width: Theme.Layout.popoverWidth,
+                height: Theme.Layout.popoverHeight
+            )
+            .background(Theme.Colors.windowBackground)
 
             if let item = viewModel.taggingItem {
                 TagEditorOverlay(
@@ -51,19 +54,19 @@ struct ClipboardPopoverView: View {
             focusSearch()
         }
         .confirmationDialog(
-            "Limpar histórico?",
+            UIStrings.Confirmation.clearHistoryTitle,
             isPresented: $viewModel.showClearConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Limpar não favoritos", role: .destructive) {
+            Button(UIStrings.Confirmation.clearHistoryAction, role: .destructive) {
                 viewModel.clearHistory()
             }
-            Button("Cancelar", role: .cancel) {}
+            Button(UIStrings.Confirmation.cancel, role: .cancel) {}
         } message: {
-            Text("Os itens favoritos serão mantidos.")
+            Text(UIStrings.Confirmation.clearHistoryMessage)
         }
         .alert(
-            "Bolso",
+            UIStrings.Alerts.title,
             isPresented: Binding(
                 get: { viewModel.errorMessage != nil },
                 set: { newValue in
@@ -71,7 +74,7 @@ struct ClipboardPopoverView: View {
                 }
             )
         ) {
-            Button("OK", role: .cancel) {}
+            Button(UIStrings.Alerts.ok, role: .cancel) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
@@ -87,29 +90,29 @@ struct ClipboardPopoverView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            Text("RECENTES")
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(0.7)
-                .foregroundStyle(.secondary)
+        HStack(spacing: Theme.Layout.headerSpacing) {
+            Text(UIStrings.Header.title)
+                .font(Theme.Typography.headerTitle)
+                .tracking(Theme.Layout.headerTitleTracking)
+                .foregroundStyle(Theme.Colors.secondaryText)
 
             Spacer()
 
             Button {
                 viewModel.favoritesOnly.toggle()
             } label: {
-                Image(systemName: viewModel.favoritesOnly ? "star.fill" : "star")
-                    .font(.system(size: 13))
-                    .foregroundStyle(viewModel.favoritesOnly ? Color.yellow : Color.secondary)
+                Image(systemName: viewModel.favoritesOnly ? Theme.Icons.favoriteFilled : Theme.Icons.favoriteOutline)
+                    .font(Theme.Typography.headerIcon)
+                    .foregroundStyle(viewModel.favoritesOnly ? Theme.Colors.favorite : Theme.Colors.secondaryText)
             }
             .buttonStyle(.plain)
-            .help("Mostrar apenas favoritos")
+            .help(UIStrings.Header.favoritesHelp)
 
             settingsMenu
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Theme.Layout.contentHorizontalPadding)
+        .padding(.top, Theme.Layout.headerTopPadding)
+        .padding(.bottom, Theme.Layout.headerBottomPadding)
     }
 
     private var settingsMenu: some View {
@@ -118,8 +121,8 @@ struct ClipboardPopoverView: View {
                 viewModel.togglePause()
             } label: {
                 Label(
-                    viewModel.isPaused ? "Retomar captura" : "Pausar captura",
-                    systemImage: viewModel.isPaused ? "play.circle" : "pause.circle"
+                    viewModel.isPaused ? UIStrings.Menu.resume : UIStrings.Menu.pause,
+                    systemImage: viewModel.isPaused ? Theme.Icons.resume : Theme.Icons.pause
                 )
             }
 
@@ -127,20 +130,23 @@ struct ClipboardPopoverView: View {
                 viewModel.toggleLaunchAtLogin()
             } label: {
                 Label(
-                    "Iniciar com o sistema",
-                    systemImage: viewModel.launchAtLogin ? "checkmark.circle.fill" : "circle"
+                    UIStrings.Menu.launchAtLogin,
+                    systemImage: viewModel.launchAtLogin ? Theme.Icons.checkCircleFilled : Theme.Icons.circle
                 )
             }
 
-            Menu("Limite do histórico") {
+            Menu(UIStrings.Menu.historyLimit) {
                 ForEach(ClipboardViewModel.historyLimitOptions, id: \.self) { limit in
                     Button {
                         viewModel.setHistoryLimit(limit)
                     } label: {
                         if viewModel.historyLimit == limit {
-                            Label("\(limit) itens", systemImage: "checkmark")
+                            Label(
+                                UIStrings.Menu.historyLimitOption(limit),
+                                systemImage: Theme.Icons.check
+                            )
                         } else {
-                            Text("\(limit) itens")
+                            Text(UIStrings.Menu.historyLimitOption(limit))
                         }
                     }
                 }
@@ -148,91 +154,91 @@ struct ClipboardPopoverView: View {
 
             Divider()
 
-            Button("Limpar histórico…") {
+            Button(UIStrings.Menu.clearHistory) {
                 viewModel.showClearConfirmation = true
             }
 
             Divider()
 
-            Button("Sair do Bolso") {
+            Button(UIStrings.Menu.quit) {
                 NSApp.terminate(nil)
             }
         } label: {
-            Image(systemName: "gearshape")
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+            Image(systemName: Theme.Icons.settings)
+                .font(Theme.Typography.headerIcon)
+                .foregroundStyle(Theme.Colors.secondaryText)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Configurações")
+        .help(UIStrings.Header.settingsHelp)
     }
 
     // MARK: - Busca e filtros
 
     private var searchBar: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+        HStack(spacing: Theme.Layout.searchSpacing) {
+            Image(systemName: Theme.Icons.search)
+                .font(Theme.Typography.searchIcon)
+                .foregroundStyle(Theme.Colors.secondaryText)
 
-            TextField("Pesquisar textos e etiquetas…", text: $viewModel.searchText)
+            TextField(UIStrings.Search.placeholder, text: $viewModel.searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .font(Theme.Typography.searchField)
                 .focused($searchFocused)
 
             if !viewModel.searchText.isEmpty {
                 Button {
                     viewModel.searchText = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                    Image(systemName: Theme.Icons.clearSearch)
+                        .foregroundStyle(Theme.Colors.tertiaryText)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 10)
-        .frame(height: 30)
+        .padding(.horizontal, Theme.Layout.searchHorizontalPadding)
+        .frame(height: Theme.Layout.searchHeight)
         .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color(nsColor: .controlBackgroundColor))
+            RoundedRectangle(cornerRadius: Theme.Layout.searchCornerRadius)
+                .fill(Theme.Colors.controlBackground)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(Color.primary.opacity(0.08))
+            RoundedRectangle(cornerRadius: Theme.Layout.searchCornerRadius)
+                .strokeBorder(Theme.Colors.searchBorder)
         )
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Theme.Layout.contentHorizontalPadding)
     }
 
     private var filterBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.Layout.filterSpacing) {
             ForEach(ItemFilter.allCases) { filter in
                 Button {
                     viewModel.filter = filter
                 } label: {
-                    Text(filter.title)
-                        .font(.system(size: 11, weight: .medium))
+                    Text(UIStrings.Filters.title(for: filter))
+                        .font(Theme.Typography.filterLabel)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
+                        .padding(.vertical, Theme.Layout.filterButtonVerticalPadding)
                         .background(
-                            RoundedRectangle(cornerRadius: 6)
+                            RoundedRectangle(cornerRadius: Theme.Layout.filterCornerRadius)
                                 .fill(
                                     viewModel.filter == filter
-                                        ? Color.accentColor.opacity(0.16)
-                                        : Color.clear
+                                        ? Theme.Colors.filterSelectedBackground
+                                        : Theme.Colors.clear
                                 )
                         )
                         .foregroundStyle(
                             viewModel.filter == filter
-                                ? Color.accentColor
-                                : Color.secondary
+                                ? Theme.Colors.accent
+                                : Theme.Colors.secondaryText
                         )
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Theme.Layout.contentHorizontalPadding)
+        .padding(.vertical, Theme.Layout.filterBarVerticalPadding)
     }
 
     // MARK: - Lista
@@ -252,36 +258,36 @@ struct ClipboardPopoverView: View {
                     )
 
                     Divider()
-                        .padding(.leading, 58)
+                        .padding(.leading, Theme.Layout.rowDividerLeadingInset)
                 }
             }
-            .padding(.bottom, 8)
+            .padding(.bottom, Theme.Layout.listBottomPadding)
         }
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Theme.Layout.footerSpacing) {
             Text(
                 viewModel.items.count == viewModel.totalCount
-                    ? "\(viewModel.totalCount) itens no histórico"
-                    : "\(viewModel.items.count) de \(viewModel.totalCount) itens"
+                    ? UIStrings.Footer.totalItems(viewModel.totalCount)
+                    : UIStrings.Footer.filteredItems(viewModel.items.count, total: viewModel.totalCount)
             )
-            .font(.system(size: 10))
-            .foregroundStyle(.tertiary)
+            .font(Theme.Typography.footer)
+            .foregroundStyle(Theme.Colors.tertiaryText)
 
             if viewModel.isPaused {
-                Label("Captura pausada", systemImage: "pause.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.orange)
+                Label(UIStrings.Footer.paused, systemImage: Theme.Icons.pausedIndicator)
+                    .font(Theme.Typography.footer)
+                    .foregroundStyle(Theme.Colors.paused)
             }
 
             Spacer()
 
-            Text("limite \(viewModel.historyLimit)")
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
+            Text(UIStrings.Footer.historyLimit(viewModel.historyLimit))
+                .font(Theme.Typography.footer)
+                .foregroundStyle(Theme.Colors.tertiaryText)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
+        .padding(.horizontal, Theme.Layout.contentHorizontalPadding)
+        .padding(.vertical, Theme.Layout.footerVerticalPadding)
     }
 }

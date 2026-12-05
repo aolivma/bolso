@@ -12,16 +12,6 @@ public final class ClipStore {
 
     private static let tagSeparator = "\u{1F}"
 
-    private static let summarySelect = """
-    SELECT i.id, i.kind, i.preview, i.image_file, i.thumb, i.image_width, i.image_height,
-           i.byte_size, i.favorite, i.source_app, i.created_at, i.updated_at,
-           (SELECT GROUP_CONCAT(t.name, char(31))
-              FROM item_tags it
-              JOIN tags t ON t.id = it.tag_id
-             WHERE it.item_id = i.id)
-      FROM items i
-    """
-
     public init(databaseURL: URL, imagesDirectory: URL, historyLimit: Int = 500) throws {
         try FileManager.default.createDirectory(
             at: databaseURL.deletingLastPathComponent(),
@@ -39,48 +29,7 @@ public final class ClipStore {
     // MARK: - Schema
 
     private func migrate() throws {
-        try database.execute("""
-        CREATE TABLE IF NOT EXISTS items (
-            id            INTEGER PRIMARY KEY AUTOINCREMENT,
-            hash          TEXT NOT NULL UNIQUE,
-            kind          TEXT NOT NULL CHECK (kind IN ('text','image')),
-            text          TEXT,
-            preview       TEXT,
-            search_text   TEXT,
-            image_file    TEXT,
-            thumb         BLOB,
-            image_width   INTEGER,
-            image_height  INTEGER,
-            byte_size     INTEGER NOT NULL DEFAULT 0,
-            favorite      INTEGER NOT NULL DEFAULT 0,
-            source_app    TEXT,
-            created_at    REAL NOT NULL,
-            updated_at    REAL NOT NULL
-        );
-
-        CREATE INDEX IF NOT EXISTS idx_items_updated ON items(updated_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_items_kind    ON items(kind);
-        CREATE INDEX IF NOT EXISTS idx_items_fav     ON items(favorite);
-
-        CREATE TABLE IF NOT EXISTS tags (
-            id          INTEGER PRIMARY KEY AUTOINCREMENT,
-            name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
-            search_name TEXT NOT NULL UNIQUE
-        );
-
-        CREATE TABLE IF NOT EXISTS item_tags (
-            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-            tag_id  INTEGER NOT NULL REFERENCES tags(id)  ON DELETE CASCADE,
-            PRIMARY KEY (item_id, tag_id)
-        );
-
-        CREATE TABLE IF NOT EXISTS meta (
-            key   TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        );
-
-        PRAGMA user_version = 1;
-        """)
+        try database.execute(SQLQueries.Schema.migrate)
     }
 
     // MARK: - Captura
@@ -115,8 +64,8 @@ public final class ClipStore {
             hash: hash,
             kind: .image,
             text: nil,
-            preview: "Imagem \(processed.width) × \(processed.height)",
-            searchText: "imagem",
+            preview: CoreStrings.Clip.imagePreview(width: processed.width, height: processed.height),
+            searchText: CoreStrings.Clip.imageSearchKeyword,
             imageFileName: fileName,
             thumbnail: processed.thumbnail,
             width: processed.width,
@@ -144,9 +93,7 @@ public final class ClipStore {
         let now = Date().timeIntervalSince1970
 
         if let existingID = try findItemID(hash: hash) {
-            let statement = try database.prepare(
-                "UPDATE items SET updated_at = ?, source_app = COALESCE(?, source_app) WHERE id = ?;"
-            )
+            let statement = try database.prepare(SQLQueries.Items.updateRecency)
             statement.bind(1, now)
             statement.bind(2, sourceApp)
             statement.bind(3, existingID)
@@ -170,13 +117,7 @@ public final class ClipStore {
                 try imageData.write(to: url, options: .atomic)
             }
 
-            let statement = try database.prepare("""
-            INSERT INTO items
-                (hash, kind, text, preview, search_text, image_file, thumb,
-                 image_width, image_height, byte_size, favorite, source_app, created_at, updated_at)
-            VALUES
-                (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?);
-            """)
+            let statement = try database.prepare(SQLQueries.Items.insert)
             statement.bind(1, hash)
             statement.bind(2, kind.rawValue)
             statement.bind(3, text)
@@ -201,7 +142,7 @@ public final class ClipStore {
     }
 
     public func touch(id: Int64) throws {
-        let statement = try database.prepare("UPDATE items SET updated_at = ? WHERE id = ?;")
+        let statement = try database.prepare(SQLQueries.Items.touch)
         statement.bind(1, Date().timeIntervalSince1970)
         statement.bind(2, id)
         try statement.step()
@@ -216,30 +157,14 @@ public final class ClipStore {
         favoritesOnly: Bool = false,
         limit: Int = 2_000
     ) throws -> [ClipItemSummary] {
-        var conditions: [String] = []
-
-        if favoritesOnly {
-            conditions.append("i.favorite = 1")
-        }
-        if let kind = filter.kind {
-            conditions.append("i.kind = '\(kind.rawValue)'")
-        }
-
         let normalized = TextNormalizer.normalize(query).trimmingCharacters(in: .whitespacesAndNewlines)
         let terms = normalized.split(whereSeparator: { $0.isWhitespace }).map(String.init)
 
-        for _ in terms {
-            conditions.append("""
-            (i.search_text LIKE ? ESCAPE '\\' OR EXISTS (
-                SELECT 1 FROM item_tags it
-                JOIN tags t ON t.id = it.tag_id
-                WHERE it.item_id = i.id AND t.search_name LIKE ? ESCAPE '\\'
-            ))
-            """)
-        }
-
-        let whereClause = conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND ")
-        let sql = "\(Self.summarySelect) \(whereClause) ORDER BY i.updated_at DESC, i.id DESC LIMIT ?;"
+        let sql = SQLQueries.Items.summaries(
+            filter: filter,
+            favoritesOnly: favoritesOnly,
+            termCount: terms.count
+        )
         let statement = try database.prepare(sql)
 
         var index: Int32 = 1
@@ -260,7 +185,7 @@ public final class ClipStore {
     }
 
     public func content(for id: Int64) throws -> ClipContent? {
-        let statement = try database.prepare("SELECT kind, text, image_file FROM items WHERE id = ? LIMIT 1;")
+        let statement = try database.prepare(SQLQueries.Items.contentByID)
         statement.bind(1, id)
         guard try statement.step() else { return nil }
 
@@ -275,7 +200,7 @@ public final class ClipStore {
     }
 
     public func count() throws -> Int {
-        let statement = try database.prepare("SELECT COUNT(*) FROM items;")
+        let statement = try database.prepare(SQLQueries.Items.count)
         guard try statement.step() else { return 0 }
         return statement.columnInt(0)
     }
@@ -283,7 +208,7 @@ public final class ClipStore {
     // MARK: - Ações
 
     public func setFavorite(_ favorite: Bool, for id: Int64) throws {
-        let statement = try database.prepare("UPDATE items SET favorite = ? WHERE id = ?;")
+        let statement = try database.prepare(SQLQueries.Items.setFavorite)
         statement.bind(1, Int64(favorite ? 1 : 0))
         statement.bind(2, id)
         try statement.step()
@@ -292,13 +217,13 @@ public final class ClipStore {
 
     public func delete(id: Int64) throws {
         var imageFile: String?
-        let select = try database.prepare("SELECT image_file FROM items WHERE id = ? LIMIT 1;")
+        let select = try database.prepare(SQLQueries.Items.imageFileByID)
         select.bind(1, id)
         if try select.step() {
             imageFile = select.columnText(0)
         }
 
-        let statement = try database.prepare("DELETE FROM items WHERE id = ?;")
+        let statement = try database.prepare(SQLQueries.Items.deleteByID)
         statement.bind(1, id)
         try statement.step()
 
@@ -310,10 +235,7 @@ public final class ClipStore {
     }
 
     public func clearHistory(keepingFavorites: Bool = true) throws {
-        let selectSQL = keepingFavorites
-            ? "SELECT image_file FROM items WHERE favorite = 0 AND image_file IS NOT NULL;"
-            : "SELECT image_file FROM items WHERE image_file IS NOT NULL;"
-        let select = try database.prepare(selectSQL)
+        let select = try database.prepare(SQLQueries.Items.imageFilesForCleanup(keepingFavorites: keepingFavorites))
         var files: [String] = []
         while try select.step() {
             if let file = select.columnText(0) {
@@ -321,7 +243,7 @@ public final class ClipStore {
             }
         }
 
-        try database.execute(keepingFavorites ? "DELETE FROM items WHERE favorite = 0;" : "DELETE FROM items;")
+        try database.execute(SQLQueries.Items.deleteHistory(keepingFavorites: keepingFavorites))
         for file in files {
             try? FileManager.default.removeItem(at: imagesDirectory.appendingPathComponent(file))
         }
@@ -341,13 +263,7 @@ public final class ClipStore {
     // MARK: - Etiquetas
 
     public func tags(for id: Int64) throws -> [String] {
-        let statement = try database.prepare("""
-        SELECT t.name
-          FROM item_tags it
-          JOIN tags t ON t.id = it.tag_id
-         WHERE it.item_id = ?
-         ORDER BY t.name COLLATE NOCASE;
-        """)
+        let statement = try database.prepare(SQLQueries.Tags.forItem)
         statement.bind(1, id)
         var tags: [String] = []
         while try statement.step() {
@@ -359,7 +275,7 @@ public final class ClipStore {
     }
 
     public func allTags() throws -> [String] {
-        let statement = try database.prepare("SELECT name FROM tags ORDER BY name COLLATE NOCASE;")
+        let statement = try database.prepare(SQLQueries.Tags.all)
         var tags: [String] = []
         while try statement.step() {
             if let name = statement.columnText(0) {
@@ -371,7 +287,7 @@ public final class ClipStore {
 
     public func setTags(_ names: [String], for id: Int64) throws {
         try database.transaction {
-            let delete = try database.prepare("DELETE FROM item_tags WHERE item_id = ?;")
+            let delete = try database.prepare(SQLQueries.Tags.deleteForItem)
             delete.bind(1, id)
             try delete.step()
 
@@ -384,9 +300,7 @@ public final class ClipStore {
 
             for name in cleaned {
                 let tagID = try upsertTag(name)
-                let insert = try database.prepare(
-                    "INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (?, ?);"
-                )
+                let insert = try database.prepare(SQLQueries.Tags.insertItemTag)
                 insert.bind(1, id)
                 insert.bind(2, tagID)
                 try insert.step()
@@ -401,7 +315,7 @@ public final class ClipStore {
         let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
         guard !trimmed.isEmpty else { return }
         let tagID = try upsertTag(trimmed)
-        let insert = try database.prepare("INSERT OR IGNORE INTO item_tags (item_id, tag_id) VALUES (?, ?);")
+        let insert = try database.prepare(SQLQueries.Tags.insertItemTag)
         insert.bind(1, id)
         insert.bind(2, tagID)
         try insert.step()
@@ -409,11 +323,7 @@ public final class ClipStore {
     }
 
     public func removeTag(_ name: String, from id: Int64) throws {
-        let statement = try database.prepare("""
-        DELETE FROM item_tags
-         WHERE item_id = ?
-           AND tag_id IN (SELECT id FROM tags WHERE search_name = ?);
-        """)
+        let statement = try database.prepare(SQLQueries.Tags.deleteItemTagByName)
         statement.bind(1, id)
         statement.bind(2, TextNormalizer.normalize(name))
         try statement.step()
@@ -423,38 +333,31 @@ public final class ClipStore {
 
     private func upsertTag(_ name: String) throws -> Int64 {
         let normalized = TextNormalizer.normalize(name)
-        let insert = try database.prepare("INSERT OR IGNORE INTO tags (name, search_name) VALUES (?, ?);")
+        let insert = try database.prepare(SQLQueries.Tags.upsert)
         insert.bind(1, name)
         insert.bind(2, normalized)
         try insert.step()
 
-        let select = try database.prepare("SELECT id FROM tags WHERE search_name = ? LIMIT 1;")
+        let select = try database.prepare(SQLQueries.Tags.idBySearchName)
         select.bind(1, normalized)
         guard try select.step() else {
-            throw SQLiteError.step("Etiqueta não encontrada após inserção.")
+            throw SQLiteError.step(CoreStrings.Errors.tagNotFoundAfterInsert)
         }
         return select.columnInt64(0)
     }
 
     private func deleteOrphanTags() throws {
-        try database.execute("DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM item_tags);")
+        try database.execute(SQLQueries.Tags.deleteOrphans)
     }
 
     // MARK: - Poda e arquivos
 
     private func pruneIfNeeded() throws {
-        let countStatement = try database.prepare("SELECT COUNT(*) FROM items;")
+        let countStatement = try database.prepare(SQLQueries.Items.count)
         guard try countStatement.step() else { return }
         guard countStatement.columnInt64(0) > Int64(historyLimit) else { return }
 
-        let select = try database.prepare("""
-        SELECT id, image_file
-          FROM items
-         WHERE favorite = 0
-           AND id NOT IN (
-               SELECT id FROM items ORDER BY updated_at DESC, id DESC LIMIT ?
-           );
-        """)
+        let select = try database.prepare(SQLQueries.Items.prunable)
         select.bind(1, Int64(historyLimit))
 
         var victims: [(id: Int64, file: String?)] = []
@@ -463,7 +366,7 @@ public final class ClipStore {
         }
         guard !victims.isEmpty else { return }
 
-        let delete = try database.prepare("DELETE FROM items WHERE id = ?;")
+        let delete = try database.prepare(SQLQueries.Items.deleteByID)
         for victim in victims {
             delete.reset()
             delete.bind(1, victim.id)
@@ -476,7 +379,7 @@ public final class ClipStore {
     }
 
     public func cleanupOrphanImages() throws {
-        let statement = try database.prepare("SELECT image_file FROM items WHERE image_file IS NOT NULL;")
+        let statement = try database.prepare(SQLQueries.Items.allImageFiles)
         var referenced = Set<String>()
         while try statement.step() {
             if let file = statement.columnText(0) {
@@ -506,14 +409,14 @@ public final class ClipStore {
     }
 
     private func findItemID(hash: String) throws -> Int64? {
-        let statement = try database.prepare("SELECT id FROM items WHERE hash = ? LIMIT 1;")
+        let statement = try database.prepare(SQLQueries.Items.idByHash)
         statement.bind(1, hash)
         guard try statement.step() else { return nil }
         return statement.columnInt64(0)
     }
 
     private func summary(id: Int64) throws -> ClipItemSummary? {
-        let statement = try database.prepare("\(Self.summarySelect) WHERE i.id = ? LIMIT 1;")
+        let statement = try database.prepare(SQLQueries.Items.summaryByID)
         statement.bind(1, id)
         guard try statement.step() else { return nil }
         return makeSummary(from: statement)

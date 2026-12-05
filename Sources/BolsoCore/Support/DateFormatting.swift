@@ -4,28 +4,28 @@ public enum DateFormatting {
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "pt_BR")
-        formatter.dateFormat = "HH:mm"
+        formatter.dateFormat = CoreStrings.Dates.timeFormat
         return formatter
     }()
 
     private static let dayMonthFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "pt_BR")
-        formatter.dateFormat = "dd/MM"
+        formatter.dateFormat = CoreStrings.Dates.dayMonthFormat
         return formatter
     }()
 
     private static let fullDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "pt_BR")
-        formatter.dateFormat = "dd/MM/yyyy"
+        formatter.dateFormat = CoreStrings.Dates.fullDateFormat
         return formatter
     }()
 
     private static let tooltipFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "pt_BR")
-        formatter.dateFormat = "dd/MM/yyyy 'às' HH:mm:ss"
+        formatter.dateFormat = CoreStrings.Dates.tooltipDateFormat
         return formatter
     }()
 
@@ -35,10 +35,10 @@ public enum DateFormatting {
         let time = timeFormatter.string(from: date)
 
         if calendar.isDateInToday(date) {
-            return "hoje \(time)"
+            return "\(CoreStrings.Dates.todayPrefix) \(time)"
         }
         if calendar.isDateInYesterday(date) {
-            return "ontem \(time)"
+            return "\(CoreStrings.Dates.yesterdayPrefix) \(time)"
         }
         if calendar.isDate(date, equalTo: now, toGranularity: .year) {
             return "\(dayMonthFormatter.string(from: date)) \(time)"

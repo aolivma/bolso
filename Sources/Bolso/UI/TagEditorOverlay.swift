@@ -15,67 +15,76 @@ struct TagEditorOverlay: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.22)
+            Theme.Colors.editorOverlay
                 .ignoresSafeArea()
                 .onTapGesture(perform: onCancel)
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Etiquetar")
-                    .font(.system(size: 13, weight: .semibold))
+            VStack(alignment: .leading, spacing: Theme.Layout.editorSpacing) {
+                Text(UIStrings.TagEditor.title)
+                    .font(Theme.Typography.editorTitle)
 
                 Text(item.preview)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .font(Theme.Typography.editorPreview)
+                    .foregroundStyle(Theme.Colors.secondaryText)
+                    .lineLimit(Theme.Limits.editorPreviewLines)
 
-                HStack(spacing: 6) {
-                    TextField("Nova etiqueta", text: $newTag)
+                HStack(spacing: Theme.Layout.editorFieldSpacing) {
+                    TextField(UIStrings.TagEditor.newTagPlaceholder, text: $newTag)
                         .textFieldStyle(.roundedBorder)
                         .focused($fieldFocused)
                         .onSubmit(addNewTag)
 
-                    Button("Adicionar", action: addNewTag)
+                    Button(UIStrings.TagEditor.add, action: addNewTag)
                         .disabled(trimmedNewTag.isEmpty)
                 }
 
                 if allTags.isEmpty {
-                    Text("Nenhuma etiqueta ainda. Crie a primeira acima.")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
+                    Text(UIStrings.TagEditor.empty)
+                        .font(Theme.Typography.editorPreview)
+                        .foregroundStyle(Theme.Colors.tertiaryText)
                 } else {
                     ScrollView {
                         LazyVGrid(
-                            columns: [GridItem(.adaptive(minimum: 90), spacing: 6)],
+                            columns: [
+                                GridItem(
+                                    .adaptive(minimum: Theme.Layout.editorTagGridMinimumWidth),
+                                    spacing: Theme.Layout.editorTagGridSpacing
+                                )
+                            ],
                             alignment: .leading,
-                            spacing: 6
+                            spacing: Theme.Layout.editorTagGridSpacing
                         ) {
                             ForEach(allTags, id: \.self) { tag in
                                 tagButton(tag)
                             }
                         }
-                        .padding(2)
+                        .padding(Theme.Layout.editorTagGridPadding)
                     }
-                    .frame(maxHeight: 180)
+                    .frame(maxHeight: Theme.Layout.editorTagsMaxHeight)
                 }
 
                 HStack {
                     Spacer()
-                    Button("Cancelar", action: onCancel)
-                    Button("Salvar", action: onSave)
+                    Button(UIStrings.TagEditor.cancel, action: onCancel)
+                    Button(UIStrings.TagEditor.save, action: onSave)
                         .keyboardShortcut(.defaultAction)
                 }
             }
-            .padding(16)
-            .frame(width: 320)
+            .padding(Theme.Layout.editorPadding)
+            .frame(width: Theme.Layout.editorWidth)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(nsColor: .windowBackgroundColor))
+                RoundedRectangle(cornerRadius: Theme.Layout.editorCornerRadius)
+                    .fill(Theme.Colors.windowBackground)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(Color.primary.opacity(0.1))
+                RoundedRectangle(cornerRadius: Theme.Layout.editorCornerRadius)
+                    .strokeBorder(Theme.Colors.editorBorder)
             )
-            .shadow(color: .black.opacity(0.18), radius: 18, y: 6)
+            .shadow(
+                color: Theme.Colors.editorShadow,
+                radius: Theme.Layout.editorShadowRadius,
+                y: Theme.Layout.editorShadowY
+            )
         }
         .onAppear { fieldFocused = true }
     }
@@ -102,21 +111,21 @@ struct TagEditorOverlay: View {
                 onAdd(tag)
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+            HStack(spacing: Theme.Layout.tagSpacing) {
+                Image(systemName: isSelected ? Theme.Icons.checkCircleFilled : Theme.Icons.circle)
                 Text(tag)
-                    .lineLimit(1)
+                    .lineLimit(Theme.Limits.singleLine)
             }
-            .font(.system(size: 10.5))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .font(Theme.Typography.editorTag)
+            .padding(.horizontal, Theme.Layout.editorTagHorizontalPadding)
+            .padding(.vertical, Theme.Layout.editorTagVerticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: Theme.Layout.editorTagCornerRadius)
                     .fill(
                         isSelected
-                            ? Color.accentColor.opacity(0.14)
-                            : Color.secondary.opacity(0.08)
+                            ? Theme.Colors.editorTagSelectedBackground
+                            : Theme.Colors.editorTagBackground
                     )
             )
         }
