@@ -19,6 +19,11 @@ let package = Package(
             name: "Bolso",
             dependencies: ["BolsoCore"],
             path: "Sources/Bolso"
+        ),
+        .executableTarget(
+            name: "BolsoSelfTest",
+            dependencies: ["BolsoCore"],
+            path: "Sources/BolsoSelfTest"
         )
     ],
     swiftLanguageModes: [.v5]
