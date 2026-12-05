@@ -7,12 +7,18 @@ let package = Package(
         .macOS(.v13)
     ],
     products: [
+        .executable(name: "Bolso", targets: ["Bolso"]),
         .library(name: "BolsoCore", targets: ["BolsoCore"])
     ],
     targets: [
         .target(
             name: "BolsoCore",
             path: "Sources/BolsoCore"
+        ),
+        .executableTarget(
+            name: "Bolso",
+            dependencies: ["BolsoCore"],
+            path: "Sources/Bolso"
         )
     ],
     swiftLanguageModes: [.v5]
