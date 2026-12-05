@@ -6,6 +6,7 @@ import BolsoCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popoverController: PopoverController!
+    private let aboutWindowController = AboutWindowController()
     private var store: ClipStore!
     private var monitor: PasteboardMonitor!
     private var cancellables = Set<AnyCancellable>()
@@ -30,7 +31,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         configureLoginItemIfNeeded()
 
         monitor = PasteboardMonitor(store: store, settings: settings)
-        popoverController = PopoverController(store: store, settings: settings, monitor: monitor)
+        popoverController = PopoverController(
+            store: store,
+            settings: settings,
+            monitor: monitor,
+            onShowAbout: { [weak self] in self?.showAbout() }
+        )
+        NSApp.applicationIconImage = PocketIcon.appIconImage(size: 512)
 
         setupStatusItem()
         monitor.start()
@@ -54,11 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
 
-        let image = NSImage(
-            systemSymbolName: Theme.Icons.statusBar,
-            accessibilityDescription: UIStrings.App.menuBarAccessibilityDescription
-        )
-        image?.isTemplate = true
+        let image = PocketIcon.menuBarImage()
+        image.accessibilityDescription = UIStrings.App.menuBarAccessibilityDescription
         button.image = image
         button.toolTip = UIStrings.App.menuBarTooltip
         button.target = self
@@ -135,6 +139,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleLoginItem() {
         try? LoginItemManager.setEnabled(!settings.launchAtLogin)
         settings.refreshLaunchAtLogin()
+    }
+
+    private func showAbout() {
+        popoverController.close()
+        aboutWindowController.show()
     }
 
     @objc private func quit() {

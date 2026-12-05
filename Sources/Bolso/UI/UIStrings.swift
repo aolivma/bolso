@@ -12,8 +12,11 @@ enum UIStrings {
     }
 
     enum Header {
+        static let appName = "BOLSO"
+        static let separator = "·"
         static let title = "RECENTES"
         static let favoritesHelp = "Mostrar apenas favoritos"
+        static let infoHelp = "Sobre o Bolso"
         static let settingsHelp = "Configurações"
     }
 
@@ -24,6 +27,7 @@ enum UIStrings {
         static let launchAtLogin = "Iniciar com o sistema"
         static let historyLimit = "Limite do histórico"
         static let clearHistory = "Limpar histórico…"
+        static let about = "Sobre o Bolso"
         static let quit = "Sair do Bolso"
 
         static func historyLimitOption(_ limit: Int) -> String {
@@ -121,6 +125,21 @@ enum UIStrings {
         static func historyLimit(_ limit: Int) -> String {
             "limite \(limit)"
         }
+    }
+
+    enum About {
+        static let windowTitle = "Sobre o Bolso"
+        static let tagline = "Gerenciador de área de transferência para macOS"
+        static let summary = "Captura textos e imagens copiados em qualquer aplicativo e mantém tudo organizado, com busca, filtros, favoritos e etiquetas."
+        static let highlights = [
+            "Captura automática de textos e imagens",
+            "Histórico com busca, filtros, favoritos e etiquetas",
+            "Funciona 100% no seu computador"
+        ]
+        static let privacy = "Nenhum dado sai do computador. Sem conta, telemetria ou acesso à rede."
+        static let developer = "Desenvolvedora: Amanda Oliveira de Lima"
+        static let copyright = "© 2026 Bolso"
+        static let close = "Fechar"
     }
 
     enum Alerts {
