@@ -13,7 +13,7 @@ brew tap aolivma/tap
 brew install --cask bolso
 ```
 
-O Bolso é distribuído fora da App Store e sem notarização da Apple. O cask remove o atributo de quarentena durante a instalação para evitar o bloqueio do Gatekeeper. Se o app ainda for bloqueado, execute:
+O Bolso é distribuído fora da App Store e sem notarização da Apple. O cask remove o atributo de quarentena durante a instalação e abre o app ao final. Se o app ainda for bloqueado, execute:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Bolso.app

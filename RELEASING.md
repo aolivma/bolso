@@ -122,6 +122,10 @@ brew uninstall --zap --cask bolso # remove também os dados
 - Tags devem ser numéricas no formato `vX.Y.Z` (o valor vira
   `CFBundleShortVersionString`). Evite sufixos como `-beta`.
 - O app é assinado ad-hoc. Isso é suficiente para abrir, desde que o atributo de
-  quarentena seja removido — o que o cask faz via `postflight_steps`.
-- Em versões antigas do Homebrew (antes do `postflight_steps`), o cask pode
-  falhar ao instalar. Atualize o Homebrew com `brew update`.
+  quarentena seja removido — o que o cask faz no `postflight`.
+- O cask abre o Bolso ao final da instalação. Em `brew upgrade`/`reinstall`, o
+  app é fechado e reaberto automaticamente.
+- O `postflight` usa o bloco legado porque o sandbox dos `postflight_steps` não
+  permite iniciar aplicativos via LaunchServices.
+- Em versões muito antigas do Homebrew, o cask pode falhar ao instalar. Atualize
+  o Homebrew com `brew update`.
