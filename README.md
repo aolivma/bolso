@@ -4,6 +4,39 @@ Gerenciador de área de transferência para macOS, nativo e local-first. Fica na
 
 ![status](https://img.shields.io/badge/macOS-13%2B-blue) ![swift](https://img.shields.io/badge/Swift-6-orange)
 
+## Instalação
+
+Requer macOS 13 ou superior e [Homebrew](https://brew.sh).
+
+```bash
+brew tap aolivma/tap
+brew install --cask bolso
+```
+
+O Bolso é distribuído fora da App Store e sem notarização da Apple. O cask remove o atributo de quarentena durante a instalação para evitar o bloqueio do Gatekeeper. Se o app ainda for bloqueado, execute:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Bolso.app
+```
+
+Para atualizar:
+
+```bash
+brew upgrade --cask bolso
+```
+
+Para desinstalar preservando o histórico:
+
+```bash
+brew uninstall --cask bolso
+```
+
+Para remover também os dados:
+
+```bash
+brew uninstall --zap --cask bolso
+```
+
 ## Recursos
 
 - Ícone na barra de menus, sem janela no Dock (`LSUIElement`).
@@ -42,6 +75,12 @@ O script `scripts/build-app.sh` compila em release, monta `dist/Bolso.app`, copi
 
 O build usa a arquitetura nativa da máquina. Para gerar um binário universal (arm64 + x86_64), é necessário o Xcode; o SwiftPM com apenas Command Line Tools não inclui o `xcbuild` exigido pelo build multi-arquitetura.
 
+```bash
+BOLSO_BUILD_ARCHS="arm64 x86_64" ./scripts/build-app.sh
+```
+
+É esse comando que o workflow de release usa.
+
 Para desenvolvimento:
 
 ```bash
@@ -60,6 +99,19 @@ swift run BolsoSelfTest
 ```
 
 O autoteste cobre captura, deduplicação, busca sem acentos, filtros, etiquetas, imagens, poda do histórico e preservação de favoritos.
+
+## Publicação
+
+As releases são geradas pelo GitHub Actions a partir de uma tag `v*`:
+
+```bash
+git tag v2.0.0
+git push origin v2.0.0
+```
+
+O workflow compila o app universal, assina em modo ad-hoc, publica `Bolso-<versão>.zip` em **Releases** e, se o secret `TAP_GITHUB_TOKEN` estiver configurado, atualiza o cask em [`aolivma/homebrew-tap`](https://github.com/aolivma/homebrew-tap).
+
+O passo a passo completo, inclusive a criação do token, está em [`RELEASING.md`](RELEASING.md).
 
 ## Dados e privacidade
 

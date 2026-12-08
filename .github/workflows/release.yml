@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      TAP_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Definir versão
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Versão: $VERSION"
+
+      - name: Injetar versão no Info.plist
+        run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" Resources/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" Resources/Info.plist
+
+      - name: Compilar app universal
+        run: BOLSO_BUILD_ARCHS="arm64 x86_64" ./scripts/build-app.sh release
+
+      - name: Verificar assinatura e arquiteturas
+        run: |
+          lipo -archs dist/Bolso.app/Contents/MacOS/Bolso
+          codesign --verify --deep --strict --verbose=2 dist/Bolso.app
+
+      - name: Empacotar e calcular SHA-256
+        run: |
+          ZIP="Bolso-${VERSION}.zip"
+          ditto -c -k --keepParent dist/Bolso.app "$ZIP"
+          SHA256="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
+          echo "SHA256=$SHA256" >> "$GITHUB_ENV"
+          echo "$SHA256  $ZIP" > sha256.txt
+          cat sha256.txt
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Bolso ${{ env.VERSION }}
+          body: |
+            Instalação:
+
+            ```bash
+            brew install --cask aolivma/tap/bolso
+            ```
+          files: |
+            Bolso-${{ env.VERSION }}.zip
+            sha256.txt
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+      - name: Atualizar cask no homebrew-tap
+        if: env.TAP_TOKEN != ''
+        run: |
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/aolivma/homebrew-tap.git" tap
+          perl -0pi -e 's/^  version .*/  version "$ENV{VERSION}"/m; s/^  sha256 .*/  sha256 "$ENV{SHA256}"/m' \
+            tap/Casks/bolso.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/bolso.rb
+          if git diff --cached --quiet; then
+            echo "Cask já estava na versão ${VERSION}."
+          else
+            git commit -m "bolso ${VERSION}"
+            git push
+          fi
